@@ -41,7 +41,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 from collections import deque
 from glob import glob
 from pathlib import Path
@@ -56,20 +55,17 @@ MAX_LINES_PER_CALL = 24
 MAX_LINE_CHARS = 2000
 
 # The computer the Codex model plans for, as the tool description names it.
-# The example key chord is the one the planner prompt uses on that OS: cmd on
+# The example key chord is the one the planner prompt writes on that OS: cmd on
 # macOS; ctrl on Windows and Linux, where cmd is the Windows/Super key.
 _TOOL_PLACES = {"macos": ("Mac", "cmd+t"), "windows": ("Windows PC", "ctrl+t"), "linux": ("Linux computer", "ctrl+t")}
 
 
 def tool_description(platform: str | None = None) -> str:
-    """The `freefall_commands` description for `platform`; None: this computer."""
-    if platform is None:
-        if sys.platform == "win32":
-            platform = "windows"
-        elif sys.platform.startswith("linux"):
-            platform = "linux"
-        else:
-            platform = "macos"
+    """The `freefall_commands` description for `platform`.
+
+    None takes the same default as the planner prompt (`resolve_platform`),
+    so the tool example and the prompt shortcuts always name one keyboard.
+    """
     where, chord = _TOOL_PLACES[resolve_platform(platform)]
     return (
         f"Hand Freefall the next command lines to run on the user's {where}. Each string is one command in the "
