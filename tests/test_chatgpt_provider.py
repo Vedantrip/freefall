@@ -529,6 +529,28 @@ def test_tool_call_lines_stream_out_and_codex_gets_an_answer():
     assert not any(m.get("method") == "turn/interrupt" for m in t.sent)  # completed turns are not interrupted
 
 
+def test_the_tool_description_names_the_computer_it_plans_for():
+    """The Codex tool description follows the OS the brain runs on. On Windows
+    and Linux the planner prompt writes ctrl+t, so the tool example must not
+    say cmd+t (the Windows/Super key there) or name a Mac. thread/start sends
+    the description for this computer."""
+    mac = chatgpt.tool_description("macos")
+    assert "on the user's Mac" in mac and "press cmd+t" in mac
+    for platform, where in (("windows", "Windows PC"), ("linux", "Linux computer")):
+        spec = chatgpt.tool_spec(platform)
+        text = spec["description"]
+        assert spec["name"] == chatgpt.TOOL_NAME
+        assert spec["inputSchema"] == chatgpt.TOOL_SPEC["inputSchema"]
+        assert f"on the user's {where}" in text and "press ctrl+t" in text
+        assert "Mac" not in text and "cmd+t" not in text
+    here = "macos" if sys.platform == "darwin" else "windows" if sys.platform == "win32" else "linux"
+    assert chatgpt.tool_description() == chatgpt.tool_description(here)
+    assert chatgpt.TOOL_SPEC == chatgpt.tool_spec(here)
+    provider = chatgpt.ChatGPTProvider()
+    assert provider._thread_params("SYSTEM")["dynamicTools"] == [chatgpt.tool_spec()]
+    assert provider._thread_params("SYSTEM")["dynamicTools"][0]["description"] == chatgpt.tool_description(here)
+
+
 def test_a_cancelled_request_is_cancelled_at_every_loop_step():
     """CodexClient.request (thread/start, turn/start) cancelled at each loop
     step around Codex's immediate reply: a cancel the task accepted always
